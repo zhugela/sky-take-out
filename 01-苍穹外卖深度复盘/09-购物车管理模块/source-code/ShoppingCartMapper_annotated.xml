@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sky.mapper.ShoppingCartMapper">
+
+    <!--
+        条件查询购物车
+
+        【核心修复】dishFlavor为null的处理
+        原始代码只有：and dish_flavor = #{dishFlavor}
+        当dishFlavor为null时，SQL变成 dish_flavor = null（永远不匹配）
+        导致同一菜品无口味时每次都insert新记录，造成购物车数据重复
+
+        修复后使用 <choose>：
+        - dishFlavor != null → and dish_flavor = #{dishFlavor}（精确匹配口味）
+        - dishFlavor == null → and dish_flavor IS NULL（匹配无口味）
+
+        【动态SQL标签说明】
+        - <where>: 自动处理第一个AND前缀，无条件时不生成WHERE子句
+        - <if test="...">: 条件判断，null时跳过该条件
+        - <choose><when><otherwise>: 等价于 if-else
+    -->
+    <select id="list" parameterType="ShoppingCart" resultType="ShoppingCart">
+        select * from shopping_cart
+        <where>
+            <if test="userId != null">
+                and user_id = #{userId}
+            </if>
+            <if test="dishId != null">
+                and dish_id = #{dishId}
+            </if>
+            <if test="setmealId != null">
+                and setmeal_id = #{setmealId}
+            </if>
+            <!-- 【修复】显式处理dishFlavor为null的情况，避免不同口味被错误合并 -->
+            <if test="dishId != null">
+                <choose>
+                    <when test="dishFlavor != null">and dish_flavor = #{dishFlavor}</when>
+                    <otherwise>and dish_flavor is null</otherwise>
+                </choose>
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <!--
+        批量插入购物车数据
+
+        【场景】"再来一单"功能调用
+        【技术点】
+        - <foreach> 标签拼接多条VALUES，一次性批量插入
+        - collection="shoppingCartList" 对应Mapper方法参数名
+        - separator="," 每条记录之间用逗号分隔
+        - 比循环insert效率高（减少N-1次网络往返）
+    -->
+    <insert id="insertBatch" parameterType="list">
+        insert into shopping_cart
+        (name, image, user_id, dish_id, setmeal_id, dish_flavor, number, amount, create_time)
+        values
+        <foreach collection="shoppingCartList" item="sc" separator=",">
+            (#{sc.name},#{sc.image},#{sc.userId},#{sc.dishId},#{sc.setmealId},#{sc.dishFlavor},#{sc.number},#{sc.amount},#{sc.createTime})
+        </foreach>
+    </insert>
+</mapper>

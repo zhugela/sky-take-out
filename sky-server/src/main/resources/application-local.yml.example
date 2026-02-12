@@ -1,0 +1,17 @@
+# 本地开发配置模板
+# 使用方法：
+# 1. 复制本文件为 application-local.yml
+# 2. 填入你的真实配置值
+# 3. IDEA 启动时设置 Active profiles: local
+# 注意：application-local.yml 已加入 .gitignore，不会被提交
+
+sky:
+  alioss:
+    endpoint: 填你的endpoint（如 oss-cn-beijing.aliyuncs.com）
+    access-key-id: 填你的AccessKeyId
+    access-key-secret: 填你的AccessKeySecret
+    bucket-name: 填你的bucketName
+
+  wechat:
+    appid: 填你的小程序appid
+    secret: 填你的小程序secret
